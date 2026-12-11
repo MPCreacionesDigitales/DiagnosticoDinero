@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Diagnóstico: De la Teoría a la Acción | Mario Paredes · Biodescodificación</title>
+  <title>Diagnóstico Profundo: De la Teoría a la Acción | Mario Paredes · Biodescodificación</title>
   
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
@@ -35,7 +35,7 @@
   <div id="root"></div>
 
   <script type="text/babel" data-type="module">
-    import React, { useState, useEffect, useRef } from 'react';
+    import React, { useState, useEffect, useRef, useMemo } from 'react';
     import { createRoot } from 'react-dom/client';
     import { 
       Sparkles, 
@@ -46,7 +46,9 @@
       ArrowLeft, 
       Activity, 
       Compass, 
-      MessageCircle
+      MessageCircle,
+      Layers,
+      AlertCircle
     } from 'lucide-react';
 
     // =========================================================================
@@ -55,23 +57,6 @@
     const WHATSAPP_NUMBER = "56990229732";
     const BRAND_NAME = "Mario Paredes · Biodescodificación";
     const INSTAGRAM_HANDLE = "@marioparedesoficial";
-
-    // Persistencia segura contra bloqueos de terceros en iframes
-    const storage = {
-      get: (key, fallback) => {
-        try {
-          const item = localStorage.getItem(key);
-          return item ? JSON.parse(item) : fallback;
-        } catch {
-          return fallback;
-        }
-      },
-      set: (key, value) => {
-        try {
-          localStorage.setItem(key, JSON.stringify(value));
-        } catch {}
-      }
-    };
 
     // Copia segura para iframes sin permiso clipboard-write
     const copyToClipboard = async (text) => {
@@ -91,99 +76,424 @@
       }
     };
 
-    const ATTEMPTED_OPTIONS = [
-      { id: 'afirmaciones', label: 'Afirmaciones o audios de abundancia' },
-      { id: 'meditaciones', label: 'Meditaciones o visualizaciones' },
-      { id: 'terapias', label: 'Terapias, lecturas o constelaciones' },
-      { id: 'finanzas', label: 'Cursos o libros de educación financiera' },
-      { id: 'esfuerzo', label: 'Trabajar más horas esperando que alcance' }
-    ];
+    // =========================================================================
+    // BANCO DE 10 PREGUNTAS DIAGNÓSTICAS CON MATRIZ DE PUNTUACIÓN MULTIDIMENSIONAL
+    // =========================================================================
+    // Dimensiones evaluadas:
+    // - supervivencia: Miedo a perderlo, memoria de carencia extrema, sistema nervioso en alerta
+    // - lealtad: Culpa por superar al clan, repetir historia de padres, cargar con la familia
+    // - sacrificio: Creer que el dinero solo vale si duele, trabajar sin descanso y seguir igual
+    // - verguenza: Culpa/humillación por deudas, dificultad para cobrar o sentirse merecedor
+    // - teoria: Refugio intelectual/espiritual para evitar decisiones financieras concretas
 
-    const BLOCK_OPTIONS = [
-      { 
-        id: 'cobrar', 
-        title: 'Cobrar lo que vale mi trabajo', 
-        desc: 'Me cuesta poner precio, pido disculpas o bajo mis tarifas por miedo a que me rechacen.' 
+    const QUESTIONS = [
+      {
+        id: 1,
+        dimensionLabel: "I. Recorrido previo",
+        question: "¿Qué has intentado hasta hoy para mejorar tu situación económica sin lograr resultados estables?",
+        subtitle: "Elige lo que más representa tu proceso actual.",
+        options: [
+          {
+            id: "1a",
+            text: "Afirmaciones, audios de abundancia, meditaciones o terapias holísticas.",
+            shortTag: "trabajo mental/espiritual previo",
+            scores: { teoria: 3, supervivencia: 1 }
+          },
+          {
+            id: "1b",
+            text: "Trabajar cada vez más horas, aceptar sobrecarga o sacrificar mi descanso.",
+            shortTag: "sobreesfuerzo físico sin retorno",
+            scores: { sacrificio: 3, supervivencia: 1 }
+          },
+          {
+            id: "1c",
+            text: "Ordenar cuentas o pedir ayuda, pero termino volviendo al mismo punto.",
+            shortTag: "ciclo repetitivo de avance y retroceso",
+            scores: { lealtad: 2, verguenza: 2 }
+          },
+          {
+            id: "1d",
+            text: "Evitar mirar mis números reales porque me genera angustia o bloqueo.",
+            shortTag: "evitación por alerta emocional",
+            scores: { supervivencia: 2, verguenza: 2 }
+          }
+        ]
       },
-      { 
-        id: 'gastar', 
-        title: 'Gastar o disfrutar sin angustia', 
-        desc: 'Cuando pago algo para mí siento culpa, confusión o miedo a quedarme sin nada.' 
+      {
+        id: 2,
+        dimensionLabel: "II. Memoria de infancia",
+        question: "Cuando piensas en el dinero durante tu infancia, ¿qué escena o clima recuerdas primero?",
+        subtitle: "No se trata de juzgar a tu familia, sino de detectar qué aprendió tu cuerpo.",
+        options: [
+          {
+            id: "2a",
+            text: "Falta real de dinero: privaciones, tensión en casa o miedo a que no alcanzara.",
+            shortTag: "carencia material en la infancia",
+            scores: { supervivencia: 3, verguenza: 1 }
+          },
+          {
+            id: "2b",
+            text: "Inestabilidad: a veces había de sobra y de pronto no alcanzaba ni para lo básico.",
+            shortTag: "montaña rusa económica familiar",
+            scores: { lealtad: 2, supervivencia: 2 }
+          },
+          {
+            id: "2c",
+            text: "Sacrificio extremo: ver a mis padres agotarse trabajando para apenas sobrevivir.",
+            shortTag: "modelo parental de sacrificio duro",
+            scores: { sacrificio: 3, lealtad: 2 }
+          },
+          {
+            id: "2d",
+            text: "Conflictos, deudas ocultas, pedir fiado o discusiones constantes por plata.",
+            shortTag: "tensión y vergüenza familiar por deudas",
+            scores: { verguenza: 3, lealtad: 1 }
+          }
+        ]
       },
-      { 
-        id: 'limites', 
-        title: 'Poner límites económicos a mi familia', 
-        desc: 'Siento que debo salvar o ayudar a todos aunque yo me quede en cero o endeudado.' 
+      {
+        id: 3,
+        dimensionLabel: "III. Reacción al recibir",
+        question: "Cuando te llega un ingreso extra o logras juntar algo de dinero, ¿qué ocurre poco después?",
+        subtitle: "Observa el patrón repetitivo más frecuente.",
+        options: [
+          {
+            id: "3a",
+            text: "Siento miedo a perderlo; lo guardo con tensión y me cuesta disfrutarlo.",
+            shortTag: "retención con miedo a la pérdida",
+            scores: { supervivencia: 3 }
+          },
+          {
+            id: "3b",
+            text: "Aparece un imprevisto, una urgencia familiar o alguien a quien termino ayudando.",
+            shortTag: "fuga de dinero hacia urgencias o terceros",
+            scores: { lealtad: 3, verguenza: 1 }
+          },
+          {
+            id: "3c",
+            text: "Lo gasto rápido para aliviar ansiedad y luego me siento culpable.",
+            shortTag: "gasto impulsivo seguido de culpa",
+            scores: { verguenza: 2, supervivencia: 2 }
+          },
+          {
+            id: "3d",
+            text: "Siento que nunca es suficiente y enseguida me presiono por producir más.",
+            shortTag: "sensación crónica de insuficiencia",
+            scores: { sacrificio: 3, supervivencia: 1 }
+          }
+        ]
       },
-      { 
-        id: 'sostener', 
-        title: 'Sostener el dinero sin sabotearme', 
-        desc: 'Cuando por fin entra dinero, aparece un imprevisto o gasto impulsivo que lo desaparece.' 
+      {
+        id: 4,
+        dimensionLabel: "IV. Relación con el gasto",
+        question: "Al momento de pagar algo exclusivamente para ti (descanso, gusto o inversión personal):",
+        subtitle: "¿Qué voz interna o sensación aparece?",
+        options: [
+          {
+            id: "4a",
+            text: "Me cuesta muchísimo; siento un nudo en el estómago pensando en lo que puede faltar.",
+            shortTag: "angustia física al gastar en sí mismo",
+            scores: { supervivencia: 3 }
+          },
+          {
+            id: "4b",
+            text: "Siento culpa si otros en mi familia están pasando dificultades.",
+            shortTag: "culpa frente a las carencias del clan",
+            scores: { lealtad: 3 }
+          },
+          {
+            id: "4c",
+            text: "Siento que primero tengo que trabajar el doble para 'ganarme' ese permiso.",
+            shortTag: "condicionar el disfrute al agotamiento",
+            scores: { sacrificio: 3 }
+          },
+          {
+            id: "4d",
+            text: "Me siento incómodo recibiendo o eligiendo algo bueno, como si no me correspondiera.",
+            shortTag: "sensación de no merecimiento",
+            scores: { verguenza: 3, teoria: 1 }
+          }
+        ]
+      },
+      {
+        id: 5,
+        dimensionLabel: "V. Valor propio y cobro",
+        question: "Cuando tienes que cobrar por tu trabajo, pedir un aumento o negociar un precio:",
+        subtitle: "Elige lo que te resulta más difícil sostener.",
+        options: [
+          {
+            id: "5a",
+            text: "Bajo mis precios o regalo parte de mi trabajo por temor a que me digan que no.",
+            shortTag: "rebajar su valor por miedo al rechazo",
+            scores: { verguenza: 3, supervivencia: 1 }
+          },
+          {
+            id: "5b",
+            text: "Siento que si cobro bien me estoy aprovechando o siendo ambicioso.",
+            shortTag: "juicio moral contra cobrar bien",
+            scores: { lealtad: 2, verguenza: 2 }
+          },
+          {
+            id: "5c",
+            text: "Siento que solo es justo cobrar si el trabajo me costó sangre, sudor y cansancio.",
+            shortTag: "creencia de que solo vale lo que duele",
+            scores: { sacrificio: 3 }
+          },
+          {
+            id: "5d",
+            text: "Sé teóricamente lo que valgo, pero al momento de hablar me paralizo o dudo.",
+            shortTag: "parálisis en el momento de negociar",
+            scores: { teoria: 3, supervivencia: 1 }
+          }
+        ]
+      },
+      {
+        id: 6,
+        dimensionLabel: "VI. Lealtad familiar",
+        question: "Imagina que en los próximos meses empiezas a ganar el triple que tus padres con menos desgaste físico. ¿Qué sientes?",
+        subtitle: "Sé 100% honesto con tu primera sensación visceral.",
+        options: [
+          {
+            id: "6a",
+            text: "Incomodidad o culpa, como si estuviera dejando atrás o traicionando su sacrificio.",
+            shortTag: "culpa por superar la historia familiar",
+            scores: { lealtad: 3, sacrificio: 1 }
+          },
+          {
+            id: "6b",
+            text: "Desconfianza: siento que algo malo va a pasar para quitarme esa tranquilidad.",
+            shortTag: "miedo a que la estabilidad desaparezca",
+            scores: { supervivencia: 3 }
+          },
+          {
+            id: "6c",
+            text: "La obligación inmediata de tener que mantener o resolverle la vida a toda mi familia.",
+            shortTag: "carga de salvador económico del clan",
+            scores: { lealtad: 3, verguenza: 1 }
+          },
+          {
+            id: "6d",
+            text: "Lo veo lejano o irreal, como algo que solo le pasa a otros pero no a mí.",
+            shortTag: "desconexión con la posibilidad de prosperar",
+            scores: { teoria: 2, verguenza: 2 }
+          }
+        ]
+      },
+      {
+        id: 7,
+        dimensionLabel: "VII. Deudas y compromisos",
+        question: "Frente a las deudas, cuentas pendientes o compromisos financieros:",
+        subtitle: "¿Cuál es tu reacción emocional predominante?",
+        options: [
+          {
+            id: "7a",
+            text: "Siento vergüenza profunda, ganas de esconderme o sensación de inferioridad.",
+            shortTag: "vergüenza e identidad dañada por deudas",
+            scores: { verguenza: 3 }
+          },
+          {
+            id: "7b",
+            text: "Me endeudo por ayudar a otros o por sostener responsabilidades que no son mías.",
+            shortTag: "endeudamiento por rescatar a terceros",
+            scores: { lealtad: 3 }
+          },
+          {
+            id: "7c",
+            text: "Trabajo sin parar para pagar, pero siento que corro en una rueda sin salida.",
+            shortTag: "sobretrabajo atrapado en compromisos",
+            scores: { sacrificio: 3 }
+          },
+          {
+            id: "7d",
+            text: "Me cuesta tomar decisiones ordenadas; postergo hablar o negociar plazos.",
+            shortTag: "postergación frente al orden financiero",
+            scores: { teoria: 3, supervivencia: 1 }
+          }
+        ]
+      },
+      {
+        id: 8,
+        dimensionLabel: "VIII. Respuesta del cuerpo",
+        question: "Cuando enfrentas una decisión económica importante, ¿cómo reacciona tu cuerpo?",
+        subtitle: "En biodescodificación, el cuerpo expresa el conflicto antes que la mente.",
+        options: [
+          {
+            id: "8a",
+            text: "Presión en el estómago, garganta cerrada o sensación de amenaza inmediata.",
+            shortTag: "respuesta de alarma visceral/digestiva",
+            scores: { supervivencia: 3 }
+          },
+          {
+            id: "8b",
+            text: "Peso en los hombros o espalda, como si cargara con el destino de todos.",
+            shortTag: "sobrecarga física por responsabilidades ajenas",
+            scores: { lealtad: 2, sacrificio: 2 }
+          },
+          {
+            id: "8c",
+            text: "Agotamiento crónico, falta de energía vital y sensación de desgaste.",
+            shortTag: "agotamiento físico por lucha constante",
+            scores: { sacrificio: 3 }
+          },
+          {
+            id: "8d",
+            text: "Niebla mental, dispersión o necesidad de buscar otro video o libro antes de actuar.",
+            shortTag: "dispersión mental y evasión en la teoría",
+            scores: { teoria: 3 }
+          }
+        ]
+      },
+      {
+        id: 9,
+        dimensionLabel: "IX. Límites y autonomía",
+        question: "¿Qué tan libre te sientes hoy para decidir sobre tu dinero sin depender de la aprobación de otros?",
+        subtitle: "Evalúa tu grado actual de autonomía emocional y financiera.",
+        options: [
+          {
+            id: "9a",
+            text: "Me cuesta decir 'no' cuando alguien cercano me pide dinero o favores económicos.",
+            shortTag: "incapacidad de poner límites económicos",
+            scores: { lealtad: 3, verguenza: 1 }
+          },
+          {
+            id: "9b",
+            text: "Siento miedo a quedarme solo/a o sin respaldo si tomo mis propias riendas.",
+            shortTag: "temor a la autonomía económica",
+            scores: { supervivencia: 2, verguenza: 2 }
+          },
+          {
+            id: "9c",
+            text: "Siento que nadie me enseñó a administrar y me da inseguridad equivocarme.",
+            shortTag: "inseguridad práctica al tomar decisiones",
+            scores: { teoria: 3, supervivencia: 1 }
+          },
+          {
+            id: "9d",
+            text: "Decido solo, pero siempre desde la urgencia y el miedo, nunca desde la calma.",
+            shortTag: "decisiones tomadas desde la urgencia",
+            scores: { supervivencia: 2, sacrificio: 2 }
+          }
+        ]
+      },
+      {
+        id: 10,
+        dimensionLabel: "X. Punto de quiebre actual",
+        question: "Si hoy pudieras desbloquear una sola cosa en tu relación con el dinero, ¿cuál cambiaría todo?",
+        subtitle: "Tu respuesta definirá la prioridad de tu mapa final.",
+        options: [
+          {
+            id: "10a",
+            text: "Dejar de vivir con angustia y miedo a perder lo que tengo cada vez que gasto.",
+            shortTag: "soltar el miedo a perder el dinero",
+            scores: { supervivencia: 3 }
+          },
+          {
+            id: "10b",
+            text: "Dejar de repetir la historia económica de mis padres y soltar la culpa familiar.",
+            shortTag: "romper la lealtad económica familiar",
+            scores: { lealtad: 3 }
+          },
+          {
+            id: "10c",
+            text: "Dejar de matarme trabajando para empezar a construir estabilidad real.",
+            shortTag: "salir del mandato de sacrificio extremo",
+            scores: { sacrificio: 3 }
+          },
+          {
+            id: "10d",
+            text: "Pasar de todo lo que ya entendí en teoría a acciones concretas sin sabotearme.",
+            shortTag: "bajar la comprensión mental a la acción real",
+            scores: { teoria: 3, verguenza: 1 }
+          }
+        ]
       }
     ];
 
-    const BODY_REACTIONS = [
-      { 
-        id: 'alerta', 
-        title: 'Tensión o nudo en el estómago', 
-        desc: 'Sensación física de amenaza, prisa o miedo a volver a pasar necesidades.' 
-      },
-      { 
-        id: 'culpa', 
-        title: 'Culpa o sensación de egoísmo', 
-        desc: 'Siento que si me va bien o digo que no, estoy fallando o traicionando a los míos.' 
-      },
-      { 
-        id: 'paralisis', 
-        title: 'Confusión mental o parálisis', 
-        desc: 'Me bloqueo, postergo la decisión y prefiero seguir buscando más teoría.' 
-      },
-      { 
-        id: 'agotamiento', 
-        title: 'Cansancio profundo y frustración', 
-        desc: 'Siento que tener dinero exige sacrificio extremo y nunca es suficiente.' 
-      }
-    ];
-
-    const PROFILES = {
+    // =========================================================================
+    // PERFILES DIAGNÓSTICOS ESPECÍFICOS (5 ARQUETIPOS DE BLOQUEO)
+    // =========================================================================
+    const ARCHETYPES = {
       supervivencia: {
-        id: 'supervivencia',
-        badge: 'Bloqueo en el Sistema Nervioso',
-        title: 'Cortocircuito por Alerta de Supervivencia',
-        subtitle: 'Tu mente entiende la abundancia, pero tu cuerpo sigue defendiendo tu supervivencia.',
-        circuitStage: 2,
-        whyItFailed: 'Las afirmaciones y audios trabajan en el plano racional, pero cuando vas a gastar, cobrar o decidir, tu sistema nervioso activa una memoria antigua de inseguridad material. Para tu biología, soltar o mover dinero equivale a peligro real.',
-        rootClue: 'Posible memoria de inestabilidad económica en la infancia o haber visto que conseguir dinero costaba demasiado sufrimiento.',
-        microAction: 'Durante las próximas 24 horas, antes de hacer cualquier pago cotidiano, haz una pausa de 5 segundos, apoya ambos pies en el suelo, exhala largo y di en voz baja: "Este intercambio es seguro; hoy tengo recursos". Observa qué parte de tu cuerpo se tensa.'
+        key: "supervivencia",
+        name: "Alerta de Supervivencia y Miedo a la Pérdida",
+        shortName: "Alerta de Supervivencia",
+        badge: "Bloqueo Primario · Sistema Nervioso",
+        headline: "Tu mente busca expandir el dinero, pero tu cuerpo sigue en modo emergencia.",
+        circuitCut: "Cuerpo / Sistema Nervioso",
+        cutIndex: 2,
+        explanation: "Tus respuestas muestran que el dinero está grabado en tu memoria biológica como algo escaso y frágil. Por eso, aunque repitas afirmaciones, cada vez que vas a pagar, invertir o disfrutar algo para ti, tu sistema nervioso interpreta que estás en peligro de volver a pasar necesidad.",
+        familyOrigin: "Suele originarse en infancias con inseguridad material, discusiones por falta de dinero o haber sentido de niño que el bienestar de la familia pendía de un hilo.",
+        blindSpot: "Crees que controlar cada moneda o postergar tu disfrute te protege, pero en realidad mantiene a tu biología vibrando en amenaza constante.",
+        protocol24h: "Durante las próximas 24 horas, elige un gasto pequeño para ti que normalmente harías con culpa o tensión. Antes de pagarlo, apoya los pies en el suelo, exhala lento y registra en una nota qué parte de tu cuerpo se contrae. No intentes convencerte con frases positivas: solo muéstrale a tu cuerpo que pagaste y sigues a salvo."
       },
       lealtad: {
-        id: 'lealtad',
-        badge: 'Bloqueo en la Pertenencia Familiar',
-        title: 'Cortocircuito por Lealtad y Culpa',
-        subtitle: 'Frenas tu expansión para no sentir que traicionas la historia de esfuerzo de tu clan.',
-        circuitStage: 2,
-        whyItFailed: 'Puedes repetir mil veces que mereces prosperar, pero si en tu historia familiar el dinero estuvo ligado al sacrificio, la deuda o la carencia, crecer económicamente activa una alarma inconsciente de rechazo o deslealtad hacia tus padres o hermanos.',
-        rootClue: 'Confusión inconsciente entre "ayudar o sacrificarme" y "ser querido o pertenecer a mi familia".',
-        microAction: 'Escribe en una hoja una frase que escuchabas en casa sobre el dinero o los que tenían dinero. Debajo, escribe una decisión financiera pequeña que hoy vas a tomar distinto (por ejemplo: cobrar tu tarifa completa o decir "hoy no puedo prestar") sin justificarte.'
+        key: "lealtad",
+        name: "Lealtad Invisible y Culpa por Superar al Clan",
+        shortName: "Lealtad Familiar Invisible",
+        badge: "Bloqueo Primario · Historia Familiar",
+        headline: "Frenas tu estabilidad económica para no sentir que traicionas o abandonas a tu familia.",
+        circuitCut: "Pertenencia / Clan Familiar",
+        cutIndex: 2,
+        explanation: "Tus respuestas revelan un conflicto de pertenencia: una parte de ti quiere prosperar y ordenarse, pero otra parte asocia tener dinero, poner límites o vivir con holgura con dejar atrás a tus padres o hermanos. Cuando el dinero llega, aparece una urgencia o culpa que lo redistribuye.",
+        familyOrigin: "Aparece cuando en la historia familiar hubo deudas, sacrificios por otros o modelos opuestos (uno gastaba y otro sufría) donde el amor se demostró cargando problemas ajenos.",
+        blindSpot: "Confundes ayudar o sacrificarte económicamente con ser buen hijo/a, hermano/a o pareja. Mientras sigas rescatando a todos, inconscientemente te prohíbes crecer.",
+        protocol24h: "Escribe hoy en una hoja qué historia económica vivieron tu madre y tu padre, y qué decisión estás tomando tú hoy para 'compensar' o repetir lo suyo. Luego aplica un límite económico concreto en las próximas 24 horas (decir no a un gasto ajeno o no justificarte al cobrar) observando la culpa sin ceder ante ella."
       },
-      desconexion: {
-        id: 'desconexion',
-        badge: 'Bloqueo en la Ejecución Conductual',
-        title: 'Cortocircuito por Refugio en la Teoría',
-        subtitle: 'Usas el aprendizaje espiritual para postergar la incomodidad de una decisión concreta.',
-        circuitStage: 3,
-        whyItFailed: 'Ya identificaste tus creencias y entiendes de dónde vienen, pero el cambio no ocurre hasta que el cuerpo experimenta una conducta nueva. Seguir consumiendo cursos o meditaciones te da alivio temporal, pero evita el momento real de poner orden o valorarte.',
-        rootClue: 'Asociación subjetiva entre tomar decisiones financieras firmes y el miedo a equivocarte o ser juzgado.',
-        microAction: 'Elige una sola acción económica que llevas semanas postergando (revisar tus números reales, enviar un presupuesto o separar un monto fijo) y ejecútala hoy en menos de 15 minutos, sin esperar a "sentirte listo".'
+      sacrificio: {
+        key: "sacrificio",
+        name: "Mandato de Sacrificio: Esfuerzo sin Retorno",
+        shortName: "Mandato de Sacrificio",
+        badge: "Bloqueo Primario · Identidad y Mérito",
+        headline: "Tu inconsciente solo valida el dinero que viene acompañado de agotamiento y lucha.",
+        circuitCut: "Regulación y Permiso de Recibir",
+        cutIndex: 2,
+        explanation: "Tus respuestas indican que estás atrapado en la ecuación 'más horas y más desgaste = merecimiento'. Sin embargo, al operar desde el agotamiento, tomas decisiones desde la urgencia, te cuesta cobrar por el valor real de tu conocimiento y sientes que nunca es suficiente.",
+        familyOrigin: "Proviene de entornos donde se admiraba el trabajo duro y sufrido, y se miraba con sospecha o desprecio a quien ganaba dinero con facilidad o disfrute.",
+        blindSpot: "Confundes estar ocupado y cansado con avanzar. Tu cuerpo está pagando el precio de intentar demostrar que eres digno de ganar dinero.",
+        protocol24h: "Haz una pausa de 20 minutos hoy para listar tus 3 actividades actuales: marca cuáles te generan ingresos reales y cuáles son puro desgaste por costumbre o miedo. En las próximas 24 horas, elimina o delega una tarea de bajo valor y destina ese tiempo a una acción directa de cobro, oferta o mejora de tarifa."
+      },
+      verguenza: {
+        key: "verguenza",
+        name: "Vergüenza Financiera y Desvalorización Personal",
+        shortName: "Vergüenza y Desvalorización",
+        badge: "Bloqueo Primario · Identidad Personal",
+        headline: "Mezclaste tu valor como persona con el saldo de tu cuenta o tus deudas pasadas.",
+        circuitCut: "Identidad y Valor Propio",
+        cutIndex: 2,
+        explanation: "Tus respuestas muestran que el dinero está asociado a emociones de culpa, exposición o inferioridad. Esta memoria hace que te cueste poner precio a tu trabajo, que evites mirar tus compromisos de frente o que te sientas incómodo recibiendo reconocimiento económico.",
+        familyOrigin: "Frecuente en personas que vivieron humillaciones por falta de dinero en la infancia (pedir fiado, ocultar carencias, críticas por gastar) o quiebras familiares vividas en silencio.",
+        blindSpot: "Mientras sigas viendo tus números o deudas como una prueba de que 'fallaste', seguirás escondiéndote de tomar el control práctico de tu economía.",
+        protocol24h: "Separa hoy tu identidad de tus números: siéntate 15 minutos con cuaderno en mano y escribe tu situación financiera exacta (ingresos, gastos y compromisos) sin adjetivos ni juicios morales. Mirar la realidad de frente sin esconderte disuelve la vergüenza y devuelve el control al adulto."
+      },
+      teoria: {
+        key: "teoria",
+        name: "Refugio en la Teoría y Parálisis de Ejecución",
+        shortName: "Refugio en la Teoría",
+        badge: "Bloqueo Primario · Acción Conductual",
+        headline: "Ya comprendiste tus patrones en la mente, pero usas el estudio para evitar la acción.",
+        circuitCut: "Ejecución Conductual",
+        cutIndex: 3,
+        explanation: "Tus respuestas reflejan a alguien que ya investigó, leyó, meditó o identificó sus creencias, pero sigue paralizado frente a las decisiones concretas del día a día. Seguir buscando información te da una sensación segura de avance mientras postergas el riesgo real.",
+        familyOrigin: "Suele instalarse cuando en casa equivocarse con el dinero tenía un castigo emocional muy alto, generando perfeccionismo o miedo a decidir en la vida adulta.",
+        blindSpot: "Ningún audio, meditación o toma de conciencia modifica tu realidad financiera si no se traduce en una conducta nueva sostenida en el mundo material.",
+        protocol24h: "Cierra hoy cualquier contenido teórico sobre abundancia durante 7 días. Elige una sola decisión económica concreta que llevas postergando (enviar un presupuesto, ajustar un precio, ordenar un pago o abrir una cuenta de ahorro) y ejecútala antes de que terminen las próximas 24 horas."
       }
+    };
+
+    const DIMENSION_NAMES = {
+      supervivencia: "Alerta de Supervivencia",
+      lealtad: "Lealtad Familiar",
+      sacrificio: "Mandato de Sacrificio",
+      verguenza: "Vergüenza Financiera",
+      teoria: "Refugio en la Teoría"
     };
 
     function App() {
       const containerRef = useRef(null);
-      const [step, setStep] = useState(0);
-      const [attempted, setAttempted] = useState([]);
-      const [block, setBlock] = useState('');
-      const [reaction, setReaction] = useState('');
+      const [started, setStarted] = useState(false);
+      const [currentIndex, setCurrentIndex] = useState(0); // 0..9
+      const [answers, setAnswers] = useState({}); // { [questionId]: optionObject }
+      const [finished, setFinished] = useState(false);
       const [copied, setCopied] = useState(false);
 
       // Notifica altura dinámica al iframe padre
@@ -195,56 +505,120 @@
         });
         observer.observe(containerRef.current);
         return () => observer.disconnect();
-      }, [step, attempted, block, reaction]);
+      }, [started, currentIndex, answers, finished]);
 
-      const toggleAttempted = (id) => {
-        setAttempted(prev => 
-          prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
-        );
+      const handleSelectOption = (questionId, option) => {
+        setAnswers(prev => ({ ...prev, [questionId]: option }));
       };
 
-      const calculateDiagnosis = () => {
-        if (block === 'limites' || reaction === 'culpa') {
-          return PROFILES.lealtad;
+      const handleNext = () => {
+        if (currentIndex < QUESTIONS.length - 1) {
+          setCurrentIndex(prev => prev + 1);
+        } else {
+          setFinished(true);
         }
-        if (block === 'gastar' || reaction === 'alerta') {
-          return PROFILES.supervivencia;
+      };
+
+      const handleBack = () => {
+        if (currentIndex > 0) {
+          setCurrentIndex(prev => prev - 1);
+        } else {
+          setStarted(false);
         }
-        return PROFILES.desconexion;
       };
 
       const resetApp = () => {
-        setStep(0);
-        setAttempted([]);
-        setBlock('');
-        setReaction('');
+        setStarted(false);
+        setCurrentIndex(0);
+        setAnswers({});
+        setFinished(false);
         setCopied(false);
       };
 
-      const diagnosis = step === 4 ? calculateDiagnosis() : null;
+      // Cálculo dinámico y coherente con las 10 respuestas exactas del usuario
+      const analysis = useMemo(() => {
+        if (!finished) return null;
+
+        const totals = {
+          supervivencia: 0,
+          lealtad: 0,
+          sacrificio: 0,
+          verguenza: 0,
+          teoria: 0
+        };
+
+        Object.values(answers).forEach((opt) => {
+          if (opt && opt.scores) {
+            Object.entries(opt.scores).forEach(([dim, pts]) => {
+              totals[dim] = (totals[dim] || 0) + pts;
+            });
+          }
+        });
+
+        // Desempate inteligente usando la pregunta 10 (punto de quiebre prioritario)
+        const q10 = answers[10];
+        if (q10 && q10.scores) {
+          Object.entries(q10.scores).forEach(([dim, pts]) => {
+            totals[dim] += pts * 0.25;
+          });
+        }
+
+        const sortedDimensions = Object.entries(totals).sort((a, b) => b[1] - a[1]);
+        const primaryKey = sortedDimensions[0][0];
+        const secondaryKey = sortedDimensions[1][0];
+
+        const maxScore = sortedDimensions[0][1] || 1;
+        const breakdown = sortedDimensions.map(([key, val]) => ({
+          key,
+          label: DIMENSION_NAMES[key],
+          raw: Math.round(val),
+          percent: Math.min(100, Math.max(18, Math.round((val / 28) * 100)))
+        }));
+
+        // Síntesis personalizada cruzando sus respuestas clave (Q2 infancia, Q5/Q7 conducta, Q8 cuerpo, Q10 prioridad)
+        const childhoodPattern = answers[2]?.shortTag || "experiencias previas con el dinero";
+        const triggerPattern = answers[3]?.shortTag || "reacción al recibir dinero";
+        const bodyPattern = answers[8]?.shortTag || "tensión corporal";
+        const priorityGoal = answers[10]?.shortTag || "desbloquear su relación con el dinero";
+
+        const personalizedSynthesis = `Al cruzar tus 10 respuestas, se observa una conexión directa entre ${childhoodPattern} y tu patrón actual de ${triggerPattern}. Cuando enfrentas una decisión económica, tu cuerpo responde con ${bodyPattern}, frenando tu objetivo principal de ${priorityGoal}.`;
+
+        return {
+          primary: ARCHETYPES[primaryKey],
+          secondary: ARCHETYPES[secondaryKey],
+          breakdown,
+          personalizedSynthesis,
+          priorityGoal
+        };
+      }, [finished, answers]);
 
       const buildWhatsAppUrl = () => {
-        if (!diagnosis) return '#';
-        const blockLabel = BLOCK_OPTIONS.find(b => b.id === block)?.title || '';
-        const text = `Hola Mario, acabo de hacer el diagnóstico de bloqueo económico.
+        if (!analysis) return '#';
+        const text = `Hola Mario, acabo de completar el diagnóstico de 10 preguntas sobre bloqueo económico.
 
-Mi resultado fue: *${diagnosis.title}*.
-Mi mayor freno hoy es: *${blockLabel}*.
+• Bloqueo principal: *${analysis.primary.name}*
+• Bloqueo secundario: *${analysis.secondary.shortName}*
+• Lo que más quiero destrabar hoy: *${analysis.priorityGoal}*
 
-Me gustaría conversar contigo para ver cómo trabajar este bloqueo.`;
+Me gustaría conversar contigo para revisar este mapa en profundidad.`;
         return `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
       };
 
       const handleCopySummary = async () => {
-        if (!diagnosis) return;
-        const summary = `DIAGNÓSTICO: DE LA TEORÍA A LA ACCIÓN (${INSTAGRAM_HANDLE})
+        if (!analysis) return;
+        const summary = `DIAGNÓSTICO DE BLOQUEO ECONÓMICO (${INSTAGRAM_HANDLE})
 
-Resultado: ${diagnosis.title}
-Punto ciego: ${diagnosis.subtitle}
+1. Bloqueo Principal: ${analysis.primary.name}
+2. Bloqueo Secundario: ${analysis.secondary.shortName}
 
-Por qué no funcionó lo anterior: ${diagnosis.whyItFailed}
+Lectura personalizada:
+${analysis.personalizedSynthesis}
 
-Micro-acción de 24h: ${diagnosis.microAction}`;
+Por qué ocurre:
+${analysis.primary.explanation}
+
+Protocolo práctico (próximas 24h):
+${analysis.primary.protocol24h}`;
         const ok = await copyToClipboard(summary);
         if (ok) {
           setCopied(true);
@@ -252,11 +626,14 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
         }
       };
 
+      const currentQuestion = QUESTIONS[currentIndex];
+      const selectedOption = currentQuestion ? answers[currentQuestion.id] : null;
+
       return (
         <div ref={containerRef} className="w-full max-w-xl mx-auto p-4 sm:p-6">
           <div className="bg-white border border-[#E5DFD5] rounded-2xl shadow-[0_8px_30px_rgb(31,38,34,0.04)] overflow-hidden">
             
-            {/* Cabecera alineada a marioparedesoficial.vercel.app */}
+            {/* Cabecera de marca */}
             <div className="px-5 py-3.5 bg-[#F4F0E8] border-b border-[#E5DFD5] flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-semibold text-[#243B32] tracking-wider uppercase">
                 <Compass className="w-4 h-4 text-[#B8894A]" />
@@ -265,24 +642,24 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
               <span className="text-xs text-[#5A655E] font-medium">{INSTAGRAM_HANDLE}</span>
             </div>
 
-            {/* Barra de progreso en pasos 1 a 3 */}
-            {step >= 1 && step <= 3 && (
+            {/* Barra de progreso en las 10 preguntas */}
+            {started && !finished && (
               <div className="w-full bg-[#EFECE6] h-1.5">
                 <div 
                   className="bg-[#B8894A] h-1.5 transition-all duration-300" 
-                  style={{ width: `${(step / 3) * 100}%` }}
+                  style={{ width: `${((currentIndex + 1) / QUESTIONS.length) * 100}%` }}
                 />
               </div>
             )}
 
             <div className="p-6 sm:p-8">
               
-              {/* PANTALLA 0: BIENVENIDA */}
-              {step === 0 && (
+              {/* PANTALLA DE BIENVENIDA */}
+              {!started && !finished && (
                 <div className="space-y-5">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F4F0E8] border border-[#E2D6C1] text-[#8C642E] text-xs font-medium">
                     <Sparkles className="w-3.5 h-3.5 text-[#B8894A]" />
-                    <span>Diagnóstico rápido · 45 segundos</span>
+                    <span>Diagnóstico en profundidad · En menos de 5 min</span>
                   </div>
 
                   <h1 className="font-serif-brand text-3xl sm:text-4xl font-semibold text-[#1F2622] leading-[1.15]">
@@ -290,59 +667,73 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
                   </h1>
 
                   <p className="text-[#525D56] text-sm sm:text-base leading-relaxed">
-                    Muchas personas leen, meditan o repiten afirmaciones, pero en la vida real siguen sintiendo culpa al gastar, miedo a cobrar o estancamiento. Descubre en qué punto exacto se está cortando tu circuito entre lo que entiendes y lo que haces.
+                    Muchas personas leen, meditan o repiten afirmaciones, pero en la vida real siguen sintiendo culpa al gastar, miedo a cobrar o estancamiento. Responde estas 10 preguntas para descubrir dónde se corta exactamente tu circuito entre lo que entiendes y lo que haces.
                   </p>
 
                   <div className="bg-[#FAF8F5] border border-[#E5DFD5] rounded-xl p-4 space-y-2.5 text-xs sm:text-sm text-[#434D47]">
                     <div className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-[#B8894A] shrink-0" />
-                      <span>Sin afirmaciones vacías ni teorías interminables.</span>
+                      <span>Evaluación de 5 raíces emocionales y conductuales del dinero.</span>
                     </div>
                     <div className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-[#B8894A] shrink-0" />
-                      <span>Enfoque práctico desde tu historia emocional y sistema nervioso.</span>
+                      <span>Resultado personalizado según tu historia familiar, cuerpo y hábitos.</span>
+                    </div>
+                    <div className="flex items-center gap-2.5">
+                      <Check className="w-4 h-4 text-[#B8894A] shrink-0" />
+                      <span>Sin afirmaciones vacías ni teorías interminables.</span>
                     </div>
                   </div>
 
                   <button
-                    onClick={() => setStep(1)}
+                    onClick={() => setStarted(true)}
                     className="w-full py-3.5 px-5 bg-[#243B32] hover:bg-[#1B2D26] text-[#FAF8F5] font-medium rounded-xl transition-colors flex items-center justify-center gap-2 shadow-sm"
                   >
-                    <span>Descubrir mi punto ciego</span>
+                    <span>Comenzar diagnóstico (10 preguntas)</span>
                     <ArrowRight className="w-4 h-4" />
                   </button>
                 </div>
               )}
 
-              {/* PASO 1: LO QUE YA INTENTÓ */}
-              {step === 1 && (
+              {/* CUESTIONARIO DE 10 PREGUNTAS */}
+              {started && !finished && currentQuestion && (
                 <div className="space-y-5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold uppercase tracking-widest text-[#B8894A]">
+                      {currentQuestion.dimensionLabel}
+                    </span>
+                    <span className="font-medium text-[#5A655E]">
+                      Pregunta {currentIndex + 1} de {QUESTIONS.length}
+                    </span>
+                  </div>
+
                   <div className="space-y-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-widest text-[#B8894A]">Paso 1 de 3</span>
-                    <h2 className="font-serif-brand text-2xl sm:text-3xl font-semibold text-[#1F2622]">
-                      ¿Qué herramientas ya probaste para mejorar tu relación con el dinero?
+                    <h2 className="font-serif-brand text-2xl sm:text-[26px] font-semibold text-[#1F2622] leading-snug">
+                      {currentQuestion.question}
                     </h2>
-                    <p className="text-xs sm:text-sm text-[#5A655E]">Selecciona todas las que apliquen en tu caso.</p>
+                    <p className="text-xs sm:text-sm text-[#5A655E]">
+                      {currentQuestion.subtitle}
+                    </p>
                   </div>
 
                   <div className="space-y-2.5">
-                    {ATTEMPTED_OPTIONS.map((opt) => {
-                      const active = attempted.includes(opt.id);
+                    {currentQuestion.options.map((opt) => {
+                      const active = selectedOption?.id === opt.id;
                       return (
                         <button
                           key={opt.id}
-                          onClick={() => toggleAttempted(opt.id)}
-                          className={`w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-3 ${
+                          onClick={() => handleSelectOption(currentQuestion.id, opt)}
+                          className={`w-full text-left p-4 rounded-xl border transition-all flex items-start justify-between gap-3 ${
                             active 
                               ? 'bg-[#F4F0E8] border-[#B8894A] text-[#1F2622]' 
                               : 'bg-white border-[#E5DFD5] hover:border-[#C9BFA9] text-[#3E4842]'
                           }`}
                         >
-                          <span className="text-sm font-medium">{opt.label}</span>
-                          <div className={`w-5 h-5 rounded-md flex items-center justify-center border shrink-0 transition-colors ${
+                          <span className="text-xs sm:text-sm font-medium leading-relaxed">{opt.text}</span>
+                          <div className={`w-5 h-5 mt-0.5 rounded-full flex items-center justify-center border shrink-0 transition-colors ${
                             active ? 'bg-[#243B32] border-[#243B32] text-[#FAF8F5]' : 'border-[#C9BFA9]'
                           }`}>
-                            {active && <Check className="w-3.5 h-3.5" />}
+                            {active && <Check className="w-3 h-3" />}
                           </div>
                         </button>
                       );
@@ -351,151 +742,98 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
 
                   <div className="pt-2 flex items-center justify-between gap-3">
                     <button
-                      onClick={() => setStep(0)}
+                      onClick={handleBack}
                       className="px-4 py-2.5 text-sm text-[#5A655E] hover:text-[#1F2622] flex items-center gap-1"
                     >
                       <ArrowLeft className="w-4 h-4" />
                       <span>Atrás</span>
                     </button>
                     <button
-                      onClick={() => setStep(2)}
-                      disabled={attempted.length === 0}
-                      className="px-6 py-3 bg-[#243B32] hover:bg-[#1B2D26] disabled:bg-[#D5CFC4] text-[#FAF8F5] text-sm font-medium rounded-xl transition-colors flex items-center gap-2"
+                      onClick={handleNext}
+                      disabled={!selectedOption}
+                      className={`px-6 py-3 text-sm font-medium rounded-xl transition-colors flex items-center gap-2 ${
+                        currentIndex === QUESTIONS.length - 1
+                          ? 'bg-[#B8894A] hover:bg-[#9E7238] disabled:bg-[#D5CFC4] text-white shadow-sm'
+                          : 'bg-[#243B32] hover:bg-[#1B2D26] disabled:bg-[#D5CFC4] text-[#FAF8F5]'
+                      }`}
                     >
-                      <span>Continuar</span>
-                      <ArrowRight className="w-4 h-4" />
+                      <span>{currentIndex === QUESTIONS.length - 1 ? 'Ver mi diagnóstico' : 'Siguiente'}</span>
+                      {currentIndex === QUESTIONS.length - 1 ? <Activity className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* PASO 2: EL FRENO REAL */}
-              {step === 2 && (
-                <div className="space-y-5">
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-widest text-[#B8894A]">Paso 2 de 3</span>
-                    <h2 className="font-serif-brand text-2xl sm:text-3xl font-semibold text-[#1F2622]">
-                      En la práctica, ¿dónde sientes el mayor freno hoy?
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#5A655E]">Elige la situación que más te pesa actualmente.</p>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {BLOCK_OPTIONS.map((opt) => {
-                      const active = block === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          onClick={() => setBlock(opt.id)}
-                          className={`w-full text-left p-4 rounded-xl border transition-all space-y-1 ${
-                            active 
-                              ? 'bg-[#F4F0E8] border-[#B8894A]' 
-                              : 'bg-white border-[#E5DFD5] hover:border-[#C9BFA9]'
-                          }`}
-                        >
-                          <div className="font-semibold text-sm text-[#1F2622]">{opt.title}</div>
-                          <div className="text-xs text-[#5A655E] leading-relaxed">{opt.desc}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="pt-2 flex items-center justify-between gap-3">
-                    <button
-                      onClick={() => setStep(1)}
-                      className="px-4 py-2.5 text-sm text-[#5A655E] hover:text-[#1F2622] flex items-center gap-1"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span>Atrás</span>
-                    </button>
-                    <button
-                      onClick={() => setStep(3)}
-                      disabled={!block}
-                      className="px-6 py-3 bg-[#243B32] hover:bg-[#1B2D26] disabled:bg-[#D5CFC4] text-[#FAF8F5] text-sm font-medium rounded-xl transition-colors flex items-center gap-2"
-                    >
-                      <span>Continuar</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* PASO 3: REACCIÓN CORPORAL */}
-              {step === 3 && (
-                <div className="space-y-5">
-                  <div className="space-y-1.5">
-                    <span className="text-xs font-semibold uppercase tracking-widest text-[#B8894A]">Paso 3 de 3</span>
-                    <h2 className="font-serif-brand text-2xl sm:text-3xl font-semibold text-[#1F2622]">
-                      Cuando intentas dar ese paso, ¿qué aparece en ti?
-                    </h2>
-                    <p className="text-xs sm:text-sm text-[#5A655E]">El cuerpo suele mostrar la memoria oculta antes que la mente.</p>
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {BODY_REACTIONS.map((opt) => {
-                      const active = reaction === opt.id;
-                      return (
-                        <button
-                          key={opt.id}
-                          onClick={() => setReaction(opt.id)}
-                          className={`w-full text-left p-4 rounded-xl border transition-all space-y-1 ${
-                            active 
-                              ? 'bg-[#F4F0E8] border-[#B8894A]' 
-                              : 'bg-white border-[#E5DFD5] hover:border-[#C9BFA9]'
-                          }`}
-                        >
-                          <div className="font-semibold text-sm text-[#1F2622]">{opt.title}</div>
-                          <div className="text-xs text-[#5A655E] leading-relaxed">{opt.desc}</div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="pt-2 flex items-center justify-between gap-3">
-                    <button
-                      onClick={() => setStep(2)}
-                      className="px-4 py-2.5 text-sm text-[#5A655E] hover:text-[#1F2622] flex items-center gap-1"
-                    >
-                      <ArrowLeft className="w-4 h-4" />
-                      <span>Atrás</span>
-                    </button>
-                    <button
-                      onClick={() => setStep(4)}
-                      disabled={!reaction}
-                      className="px-6 py-3 bg-[#B8894A] hover:bg-[#9E7238] disabled:bg-[#D5CFC4] text-white text-sm font-medium rounded-xl transition-colors flex items-center gap-2 shadow-sm"
-                    >
-                      <span>Ver mi diagnóstico</span>
-                      <Activity className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              {/* PANTALLA 4: RESULTADO DEL DIAGNÓSTICO */}
-              {step === 4 && diagnosis && (
+              {/* PANTALLA DE RESULTADO PERSONALIZADO */}
+              {finished && analysis && (
                 <div className="space-y-6">
                   
-                  {/* Encabezado de Resultado */}
+                  {/* Encabezado del Arquetipo Principal */}
                   <div className="space-y-2">
-                    <span className="inline-block px-3 py-1 rounded-full bg-[#F4F0E8] border border-[#E2D6C1] text-[#8C642E] text-xs font-semibold">
-                      {diagnosis.badge}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="inline-block px-3 py-1 rounded-full bg-[#F4F0E8] border border-[#E2D6C1] text-[#8C642E] text-xs font-semibold">
+                        {analysis.primary.badge}
+                      </span>
+                      <span className="inline-block px-2.5 py-1 rounded-full bg-[#FAF8F5] border border-[#E5DFD5] text-[#5A655E] text-xs font-medium">
+                        Secundario: {analysis.secondary.shortName}
+                      </span>
+                    </div>
                     <h2 className="font-serif-brand text-2xl sm:text-3xl font-bold text-[#1F2622] leading-tight">
-                      {diagnosis.title}
+                      {analysis.primary.name}
                     </h2>
-                    <p className="text-sm text-[#525D56] leading-relaxed">
-                      {diagnosis.subtitle}
+                    <p className="text-sm font-medium text-[#243B32] leading-relaxed">
+                      {analysis.primary.headline}
                     </p>
+                  </div>
+
+                  {/* Síntesis Cruzada de sus 10 Respuestas */}
+                  <div className="p-4 rounded-xl bg-[#FAF8F5] border border-[#E5DFD5] space-y-1.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#B8894A]">
+                      <Layers className="w-3.5 h-3.5" />
+                      <span>Lectura cruzada de tus respuestas</span>
+                    </div>
+                    <p className="text-xs sm:text-sm text-[#3E4842] leading-relaxed">
+                      {analysis.personalizedSynthesis}
+                    </p>
+                  </div>
+
+                  {/* Radiografía de Intensidad por Dimensión (Gráfico nativo) */}
+                  <div className="bg-white border border-[#E5DFD5] rounded-xl p-4 space-y-3">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[11px] font-semibold text-[#5A655E] uppercase tracking-widest">
+                        Mapa de intensidad en tus respuestas
+                      </span>
+                      <span className="text-[11px] text-[#7A847D]">5 raíces evaluadas</span>
+                    </div>
+                    <div className="space-y-2.5">
+                      {analysis.breakdown.map((item, idx) => (
+                        <div key={item.key} className="space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className={idx === 0 ? "font-semibold text-[#1F2622]" : "text-[#525D56]"}>
+                              {item.label} {idx === 0 && "(Dominante)"}
+                            </span>
+                            <span className="font-medium text-[#5A655E]">{item.percent}%</span>
+                          </div>
+                          <div className="w-full bg-[#EFECE6] h-2 rounded-full overflow-hidden">
+                            <div
+                              className={`h-2 rounded-full transition-all duration-500 ${
+                                idx === 0 ? "bg-[#B8894A]" : idx === 1 ? "bg-[#243B32]" : "bg-[#B6AEA0]"
+                              }`}
+                              style={{ width: `${item.percent}%` }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
                   </div>
 
                   {/* Diagrama SVG del Circuito Mente -> Cuerpo -> Acción */}
                   <div className="bg-[#FAF8F5] border border-[#E5DFD5] rounded-xl p-4">
                     <div className="text-[11px] font-semibold text-[#5A655E] uppercase tracking-widest mb-3 text-center">
-                      Mapa de tu circuito actual
+                      Dónde se corta tu circuito hoy
                     </div>
                     <svg viewBox="0 0 360 95" className="w-full h-auto overflow-visible">
-                      {/* Líneas conectoras */}
-                      <line x1="65" y1="36" x2="175" y2="36" stroke="#D5CFC4" strokeWidth="2.5" strokeDasharray={diagnosis.circuitStage === 2 ? "4 4" : "0"} />
+                      <line x1="65" y1="36" x2="175" y2="36" stroke="#D5CFC4" strokeWidth="2.5" strokeDasharray={analysis.primary.cutIndex === 2 ? "4 4" : "0"} />
                       <line x1="185" y1="36" x2="295" y2="36" stroke="#D5CFC4" strokeWidth="2.5" strokeDasharray="4 4" />
 
                       {/* Nodo 1: Comprensión Mental */}
@@ -504,13 +842,13 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
                       <text x="60" y="70" textAnchor="middle" fontSize="11" fontWeight="600" fill="#1F2622">Mente</text>
                       <text x="60" y="83" textAnchor="middle" fontSize="9.5" fill="#5A655E">Ya lo entiendes</text>
 
-                      {/* Nodo 2: Regulación Emocional / Sistema Nervioso */}
+                      {/* Nodo 2: Regulación Emocional / Clan */}
                       <circle 
                         cx="180" 
                         cy="36" 
                         r="18" 
-                        fill={diagnosis.circuitStage === 2 ? "#FBF3E6" : "#E9F0EC"} 
-                        stroke={diagnosis.circuitStage === 2 ? "#B8894A" : "#243B32"} 
+                        fill={analysis.primary.cutIndex === 2 ? "#FBF3E6" : "#E9F0EC"} 
+                        stroke={analysis.primary.cutIndex === 2 ? "#B8894A" : "#243B32"} 
                         strokeWidth="2.5" 
                       />
                       <text 
@@ -519,13 +857,13 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
                         textAnchor="middle" 
                         fontSize="12" 
                         fontWeight="bold" 
-                        fill={diagnosis.circuitStage === 2 ? "#B8894A" : "#243B32"}
+                        fill={analysis.primary.cutIndex === 2 ? "#B8894A" : "#243B32"}
                       >
-                        {diagnosis.circuitStage === 2 ? "!" : "✓"}
+                        {analysis.primary.cutIndex === 2 ? "!" : "✓"}
                       </text>
                       <text x="180" y="70" textAnchor="middle" fontSize="11" fontWeight="600" fill="#1F2622">Cuerpo / Clan</text>
-                      <text x="180" y="83" textAnchor="middle" fontSize="9.5" fill={diagnosis.circuitStage === 2 ? "#9E7238" : "#5A655E"}>
-                        {diagnosis.circuitStage === 2 ? "Corte aquí" : "Regulado"}
+                      <text x="180" y="83" textAnchor="middle" fontSize="9.5" fill={analysis.primary.cutIndex === 2 ? "#9E7238" : "#5A655E"}>
+                        {analysis.primary.cutIndex === 2 ? "Corte aquí" : "Regulado"}
                       </text>
 
                       {/* Nodo 3: Acción Financiera */}
@@ -533,8 +871,8 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
                         cx="300" 
                         cy="36" 
                         r="18" 
-                        fill={diagnosis.circuitStage === 3 ? "#FBF3E6" : "#F4F0E8"} 
-                        stroke={diagnosis.circuitStage === 3 ? "#B8894A" : "#A8A092"} 
+                        fill={analysis.primary.cutIndex === 3 ? "#FBF3E6" : "#F4F0E8"} 
+                        stroke={analysis.primary.cutIndex === 3 ? "#B8894A" : "#A8A092"} 
                         strokeWidth="2" 
                       />
                       <text 
@@ -543,44 +881,50 @@ Micro-acción de 24h: ${diagnosis.microAction}`;
                         textAnchor="middle" 
                         fontSize="11" 
                         fontWeight="bold" 
-                        fill={diagnosis.circuitStage === 3 ? "#B8894A" : "#7A7367"}
+                        fill={analysis.primary.cutIndex === 3 ? "#B8894A" : "#7A7367"}
                       >
-                        {diagnosis.circuitStage === 3 ? "!" : "—"}
+                        {analysis.primary.cutIndex === 3 ? "!" : "—"}
                       </text>
                       <text x="300" y="70" textAnchor="middle" fontSize="11" fontWeight="600" fill="#1F2622">Acción Real</text>
-                      <text x="300" y="83" textAnchor="middle" fontSize="9.5" fill={diagnosis.circuitStage === 3 ? "#9E7238" : "#5A655E"}>
-                        {diagnosis.circuitStage === 3 ? "Corte aquí" : "En pausa"}
+                      <text x="300" y="83" textAnchor="middle" fontSize="9.5" fill={analysis.primary.cutIndex === 3 ? "#9E7238" : "#5A655E"}>
+                        {analysis.primary.cutIndex === 3 ? "Corte aquí" : "En pausa"}
                       </text>
                     </svg>
                   </div>
 
-                  {/* Explicación del Punto Ciego */}
+                  {/* Explicación y Origen en Biodescodificación */}
                   <div className="space-y-3.5 text-sm leading-relaxed text-[#3E4842]">
                     <div>
-                      <h3 className="font-semibold text-[#1F2622] mb-1">Por qué lo que probaste antes no bastó:</h3>
-                      <p>{diagnosis.whyItFailed}</p>
+                      <h3 className="font-semibold text-[#1F2622] mb-1">Qué está ocurriendo en profundidad:</h3>
+                      <p>{analysis.primary.explanation}</p>
                     </div>
 
-                    <div className="p-4 rounded-xl bg-[#FAF8F5] border-l-4 border-[#B8894A] text-xs sm:text-sm text-[#3E4842]">
-                      <span className="font-semibold text-[#1F2622]">Pista de origen (Biodescodificación): </span>
-                      {diagnosis.rootClue}
+                    <div className="p-4 rounded-xl bg-[#FAF8F5] border-l-4 border-[#B8894A] text-xs sm:text-sm text-[#3E4842] space-y-2">
+                      <div>
+                        <span className="font-semibold text-[#1F2622]">Origen emocional / familiar: </span>
+                        {analysis.primary.familyOrigin}
+                      </div>
+                      <div>
+                        <span className="font-semibold text-[#1F2622]">Tu punto ciego actual: </span>
+                        {analysis.primary.blindSpot}
+                      </div>
                     </div>
                   </div>
 
-                  {/* Micro-Acción Práctica */}
+                  {/* Protocolo Práctico de 24h */}
                   <div className="p-4 rounded-xl bg-[#F4F0E8]/80 border border-[#E2D6C1] space-y-1.5">
                     <div className="text-xs font-bold uppercase tracking-wider text-[#243B32]">
                       Tu primer movimiento práctico (próximas 24h)
                     </div>
                     <p className="text-xs sm:text-sm text-[#2D3631] leading-relaxed">
-                      {diagnosis.microAction}
+                      {analysis.primary.protocol24h}
                     </p>
                   </div>
 
                   {/* Invitación cercana y botón único de WhatsApp */}
                   <div className="pt-3 border-t border-[#E5DFD5] space-y-3.5">
                     <p className="text-xs sm:text-sm text-[#525D56] leading-relaxed">
-                      Si te hace sentido este resultado y quieres que conversemos sobre la historia familiar o emocional detrás de este bloqueo para llevarlo a acciones concretas, escríbeme directamente:
+                      Si te hace sentido este mapa y quieres que conversemos sobre la historia familiar o emocional detrás de este bloqueo para llevarlo a acciones concretas, escríbeme directamente:
                     </p>
 
                     <a
